@@ -22,7 +22,12 @@ GROUPS = [
 def graph():
     nodes = [dict(id='core', group='core', label='Tenmatsureika', detail='Локальное ядро системы. Узлы отражают реальные объекты проекта.')]
     edges = []
+    truncated = False
     def add(group, key, label, detail, parent=None):
+        nonlocal truncated
+        if len(nodes) >= 5000:
+            truncated = True
+            return None
         ident = group + ':' + key
         nodes.append(dict(id=ident, group=group, label=label, detail=str(detail)))
         edges.append([parent or group + ':root', ident])
@@ -39,13 +44,16 @@ def graph():
         add('db', 'version', 'Версия схемы', version)
         add('db', 'journal', 'Журнал SQLite', journal.upper())
         add('db', 'engine', 'Движок SQLite', sqlite3.sqlite_version)
-        tables = db.execute("SELECT name, type FROM sqlite_master WHERE type IN ('table','view','index') AND name NOT LIKE 'sqlite_%' ORDER BY name LIMIT 100").fetchall()
+        tables = db.execute("SELECT name, type FROM sqlite_master WHERE type IN ('table','view','index') AND name NOT LIKE 'sqlite_%' ORDER BY name LIMIT 5000").fetchall()
         for name, kind in tables:
             ident = add('db', 'schema:' + name, name, kind)
+            if ident is None:
+                break
             if kind == 'table':
-                columns = db.execute('SELECT name, type FROM pragma_table_info(?) LIMIT 40', (name,)).fetchall()
+                columns = db.execute('SELECT name, type FROM pragma_table_info(?) LIMIT 5000', (name,)).fetchall()
                 for col, typ in columns:
-                    add('db', 'column:' + name + ':' + col, col, f'{name} / {typ}', ident)
+                    if add('db', 'column:' + name + ':' + col, col, f'{name} / {typ}', ident) is None:
+                        break
         if any(name == 'project_metadata' for name, kind in tables):
             for key, value in db.execute('SELECT key,value FROM project_metadata ORDER BY key LIMIT 40'):
                 add('db', 'meta:' + str(key), str(key), str(value)[:300])
@@ -65,7 +73,7 @@ def graph():
     for path in sorted((ROOT / 'logs').glob('*.log*'))[:20]:
         if path.is_file():
             add('logs', path.name, path.name, f'{path.stat().st_size:,} байт')
-    return dict(nodes=nodes, edges=edges, groups=GROUPS, sqlite='ONLINE')
+    return dict(nodes=nodes, edges=edges, groups=GROUPS, sqlite='ONLINE', truncated=truncated)
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):

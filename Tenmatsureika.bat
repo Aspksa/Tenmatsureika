@@ -55,7 +55,7 @@ import sys
 import time
 import uuid
 
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 SCHEMA = 1
 ROOT = Path(sys.argv[0]).resolve().parent
 DATA, LOGS, BACKUPS, TEMP = (ROOT / p for p in ('data', 'logs', 'backups', 'tmp'))
@@ -347,6 +347,10 @@ def worker_main():
     args = argparse.Namespace(restore='--restore' in sys.argv[1:], diagnose='--diagnose' in sys.argv[1:])
     try:
         database_work(args)
+        if not (args.restore or args.diagnose):
+            sys.path.insert(0, str(ROOT))
+            from atlas_server import serve
+            serve()
     except Exception as exc:
         LOG.exception('Ошибка SQLite: %s', exc)
         console('[ERROR] ' + str(exc), error=True)

@@ -1,0 +1,10 @@
+/data/
+/backups/
+/logs/
+/tmp/
+/.venv/
+/.venv-preserved-*/
+/.tenmatsureika.lock
+/runtime/
+/python/
+__pycache__/

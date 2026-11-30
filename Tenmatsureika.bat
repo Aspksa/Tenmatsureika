@@ -55,7 +55,7 @@ import sys
 import time
 import uuid
 
-VERSION = '1.3.0'
+VERSION = '1.4.0'
 SCHEMA = 1
 ROOT = Path(sys.argv[0]).resolve().parent
 DATA, LOGS, BACKUPS, TEMP = (ROOT / p for p in ('data', 'logs', 'backups', 'tmp'))
